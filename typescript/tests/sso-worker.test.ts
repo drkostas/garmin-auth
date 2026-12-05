@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { createSsoWorkerClient, tokensFromResult, DEFAULT_SSO_WORKER_URL, type SsoFetch } from "../src/sso-worker";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createSsoWorkerClient, tokensFromResult, DEFAULT_SSO_WORKER_URL, WORKER_LOGIN_STATUSES, type SsoFetch } from "../src/sso-worker";
 
 const ok = (body: unknown, status = 200) => ({ status, json: async () => body });
 const fetchOf = (body: unknown, status = 200) => vi.fn(async () => ok(body, status)) as unknown as SsoFetch & { mock: { calls: [string, { body?: string }][] } };
@@ -44,6 +46,20 @@ describe("createSsoWorkerClient", () => {
     expect((await createSsoWorkerClient({ workerUrl: "https://w", fetchImpl: bad }).login("a", "b")).message).toContain("non-JSON");
     const odd = fetchOf({ hello: 1 }, 200);
     expect((await createSsoWorkerClient({ workerUrl: "https://w", fetchImpl: odd }).login("a", "b")).message).toContain("unexpected response");
+  });
+});
+
+describe("WORKER_LOGIN_STATUSES", () => {
+  it("lists every status the Worker handler sends, so the type covers each answer", () => {
+    const handler = readFileSync(join(__dirname, "..", "..", "worker", "index.js"), "utf8");
+    const sent = new Set([...handler.matchAll(/status:\s*"([a-z_]+)"/g)].map((m) => m[1]));
+    expect(sent.size).toBeGreaterThan(5);
+    for (const status of sent) expect(WORKER_LOGIN_STATUSES).toContain(status);
+  });
+  it("passes a rejected code through as mfa_failed with the Worker's message", async () => {
+    const f = fetchOf({ status: "mfa_failed", message: "Garmin rejected the code (INVALID_MFA_CODE)" }, 400);
+    const r = await createSsoWorkerClient({ workerUrl: "https://w.example", fetchImpl: f }).loginMfa("s1", "000000");
+    expect(r).toEqual({ status: "mfa_failed", message: "Garmin rejected the code (INVALID_MFA_CODE)" });
   });
 });
 

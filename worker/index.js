@@ -30,7 +30,12 @@
  *     Second step of the credential flow when Garmin required a second
  *     factor. Looks up the stashed session in KV, POSTs the code to
  *     Garmin's mfa/verifyCode endpoint, exchanges the resulting ticket
- *     for a DI token, returns the same shape as /login success.
+ *     for a DI token. Returns one of:
+ *       { status: "success", di_token, di_refresh_token, di_client_id }
+ *       { status: "mfa_failed", message }   ← Garmin rejected the code; the
+ *                                             session stays for another try
+ *       { status: "rate_limited", retry_after_seconds }
+ *       { status: "error", message }
  *
  * The Worker never retries on failure in order to avoid self-inflicted
  * rate limits. One HTTP call per login attempt.
