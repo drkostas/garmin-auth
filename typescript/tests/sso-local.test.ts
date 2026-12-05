@@ -14,7 +14,7 @@ let hosts: string[] = [];
 const DI_TOKEN = `x.${Buffer.from(JSON.stringify({ client_id: "TEST_CLIENT" })).toString("base64url")}.y`;
 
 /** Fake Garmin: warmup GET, login POST (success or MFA), MFA POST, DI token POST. */
-function fakeGarmin(loginReply: "success" | "mfa") {
+function fakeGarmin(loginReply: "success" | "mfa", mfaReply: "SUCCESSFUL" | "INVALID_MFA_CODE" = "SUCCESSFUL") {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     hosts.push(url.host);
@@ -26,7 +26,9 @@ function fakeGarmin(loginReply: "success" | "mfa") {
       return new Response("", { status: 200, headers: { "set-cookie": "s=1" } });
     }
     if (url.pathname.includes("mfa")) {
-      return new Response(JSON.stringify({ responseStatus: { type: "SUCCESSFUL" }, serviceTicketId: "ST-2" }));
+      return new Response(
+        JSON.stringify(mfaReply === "SUCCESSFUL" ? { responseStatus: { type: "SUCCESSFUL" }, serviceTicketId: "ST-2" } : { responseStatus: { type: mfaReply } }),
+      );
     }
     return new Response(
       JSON.stringify(
@@ -61,6 +63,17 @@ describe("createLocalSsoClient: only Garmin is contacted", () => {
     const second = await sso.loginMfa(first.session_id!, "123456");
     expect(second).toMatchObject({ status: "success", di_token: DI_TOKEN });
     expect(hosts.every((h) => h.endsWith(".garmin.com"))).toBe(true);
+  });
+
+  it("a code Garmin rejects comes back as mfa_failed, and the session stays for another try", async () => {
+    vi.stubGlobal("fetch", fakeGarmin("mfa", "INVALID_MFA_CODE"));
+    const sso = createLocalSsoClient();
+    const first = await sso.login("athlete@example.com", "pw");
+    const wrong = await sso.loginMfa(first.session_id!, "000000");
+    expect(wrong.status).toBe("mfa_failed");
+    expect(wrong.message).toContain("INVALID_MFA_CODE");
+    vi.stubGlobal("fetch", fakeGarmin("mfa"));
+    expect(await sso.loginMfa(first.session_id!, "123456")).toMatchObject({ status: "success", di_token: DI_TOKEN });
   });
 
   it("the MFA step fails in a client with a different store, as on another serverless instance", async () => {

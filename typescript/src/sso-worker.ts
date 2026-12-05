@@ -12,7 +12,22 @@
 /** The Worker every ecosystem consumer points at by default; a fork sets its own. */
 export const DEFAULT_SSO_WORKER_URL = "https://garmin-auth-sso.gkos.workers.dev";
 
-export type WorkerLoginStatus = "success" | "needs_mfa" | "needs_captcha" | "invalid_credentials" | "rate_limited" | "error";
+/**
+ * Every status the Worker answers with. `mfa_failed` comes only from /login-mfa, when Garmin
+ * rejects the code; the session stays, so the same session_id can try another code.
+ * A test checks this list against the statuses the Worker handler sends.
+ */
+export const WORKER_LOGIN_STATUSES = [
+  "success",
+  "needs_mfa",
+  "needs_captcha",
+  "invalid_credentials",
+  "rate_limited",
+  "mfa_failed",
+  "error",
+] as const;
+
+export type WorkerLoginStatus = (typeof WORKER_LOGIN_STATUSES)[number];
 
 export interface WorkerLoginResult {
   status: WorkerLoginStatus;
