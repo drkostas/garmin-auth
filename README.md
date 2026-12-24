@@ -5,11 +5,14 @@
 [![CI](https://github.com/drkostas/garmin-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/drkostas/garmin-auth/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/garmin-auth)](https://pypi.org/project/garmin-auth/)
 [![Python](https://img.shields.io/pypi/pyversions/garmin-auth)](https://pypi.org/project/garmin-auth/)
+[![part of soma](https://img.shields.io/badge/part%20of-soma-77c8d1)](https://github.com/drkostas/soma)
 
 > **Python package deprecated, end date 2026-10-31.** It exists for hevy2garmin's Python side, which is being retired. Use the npm package `garmin-auth` (`npm install garmin-auth`); see the [CHANGELOG](CHANGELOG.md).
 
 
 Self-healing Garmin Connect authentication for Python, with 2FA/MFA support.
+
+garmin-auth is part of [soma](https://github.com/drkostas/soma), a self-hosted dashboard for Garmin, Hevy and Strava data.
 
 Wraps `garminconnect>=0.3.0` with token persistence, retry-aware rate limiting, and a CLI so you don't have to re-plumb auth for every project.
 
@@ -184,6 +187,12 @@ Besides auth and the client, the package now carries the parsers of what Garmin 
 - `activity-routes`: `deriveRouteSamples`, `thinSamples` (GPS samples per activity).
 
 Each module is a subpath export (`garmin-auth/health-parsers`), so a consumer that only parses does not load the token store and its `pg` dependency. Storing rows stays with the consumer.
+
+## Related projects
+
+- [soma](https://github.com/drkostas/soma) is a self-hosted dashboard for Garmin, Hevy and Strava data.
+- [hevy2garmin](https://github.com/drkostas/hevy2garmin) syncs Hevy gym workouts to Garmin Connect.
+- [macro-engine](https://github.com/drkostas/macro-engine) is a self-hosted nutrition tracker.
 
 ## License
 
